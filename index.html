@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>放課後アドベンチャー - 学校から家まで</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        #game-container {
+            width: 100%;
+            max-width: 800px;
+            height: 100vh;
+            max-height: 600px;
+            position: relative;
+            background: white;
+            box-shadow: 0 10px 50px rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        /* 画面共通スタイル */
+        .screen {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            text-align: center;
+            background: linear-gradient(180deg, #e0f7ff 0%, #fff9e6 100%);
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* オープニング画面 */
+        #opening-screen h1 {
+            font-size: 2.5em;
+            color: #ff6b6b;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        #opening-screen p {
+            font-size: 1.2em;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .story {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            max-width: 400px;
+        }
+
+        .story p {
+            font-size: 1em;
+            line-height: 1.6;
+            margin: 5px 0;
+        }
+
+        .controls-info {
+            margin-top: 20px;
+            background: rgba(255, 255, 255, 0.8);
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .controls-info h3 {
+            color: #4a90e2;
+            margin-bottom: 10px;
+        }
+
+        .controls-info p {
+            font-size: 0.9em;
+            color: #666;
+            margin: 5px 0;
+        }
+
+        /* ボタン */
+        .btn {
+            padding: 15px 40px;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        /* ゲーム画面 */
+        #game-screen {
+            background: #87ceeb;
+            padding: 0;
+        }
+
+        #hud {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-around;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px;
+            border-radius: 10px;
+            z-index: 10;
+            font-weight: bold;
+            font-size: 1em;
+        }
+
+        .hud-item {
+            color: #333;
+        }
+
+        #game-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* スマホ用コントロール */
+        #mobile-controls {
+            position: absolute;
+            bottom: 20px;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: space-around;
+            padding: 0 20px;
+            z-index: 10;
+        }
+
+        .control-btn {
+            width: 80px;
+            height: 80px;
+            font-size: 1.5em;
+            font-weight: bold;
+            color: white;
+            background: rgba(102, 126, 234, 0.8);
+            border: 3px solid white;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            transition: transform 0.1s;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .control-btn:active {
+            transform: scale(0.95);
+            background: rgba(102, 126, 234, 1);
+        }
+
+        /* ステージクリア画面 */
+        #stage-clear-screen h1 {
+            font-size: 2.5em;
+            color: #4caf50;
+            margin-bottom: 20px;
+        }
+
+        #clear-message {
+            font-size: 1.3em;
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        /* ゲームオーバー画面 */
+        #gameover-screen h1 {
+            font-size: 2.5em;
+            color: #f44336;
+            margin-bottom: 20px;
+        }
+
+        #gameover-screen p {
+            font-size: 1.2em;
+            color: #333;
+            margin: 10px 0;
+        }
+
+        /* エンディング画面 */
+        #ending-screen h1 {
+            font-size: 2.8em;
+            color: #ff9800;
+            margin-bottom: 20px;
+        }
+
+        .final-score-display {
+            font-size: 1.5em;
+            color: #4a90e2;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        /* レスポンシブ対応 */
+        @media screen and (max-width: 768px) {
+            #game-container {
+                max-width: 100%;
+                max-height: 100vh;
+                border-radius: 0;
+            }
+
+            #opening-screen h1 {
+                font-size: 2em;
+            }
+
+            .story {
+                padding: 15px;
+                margin: 15px 0;
+            }
+
+            .btn {
+                padding: 12px 30px;
+                font-size: 1em;
+            }
+
+            #hud {
+                font-size: 0.9em;
+                padding: 8px;
+            }
+
+            .control-btn {
+                width: 70px;
+                height: 70px;
+                font-size: 1.2em;
+            }
+        }
+
+        @media screen and (max-width: 480px) {
+            #opening-screen h1 {
+                font-size: 1.5em;
+            }
+
+            #opening-screen p {
+                font-size: 1em;
+            }
+
+            .story p {
+                font-size: 0.9em;
+            }
+
+            .controls-info {
+                padding: 10px;
+                font-size: 0.9em;
+            }
+
+            #hud {
+                font-size: 0.8em;
+                padding: 6px;
+            }
+
+            .control-btn {
+                width: 60px;
+                height: 60px;
+                font-size: 1em;
+            }
+        }
+
+        /* PC用: モバイルコントロールを非表示 */
+        @media screen and (min-width: 769px) {
+            #mobile-controls {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <!-- オープニング画面 -->
+        <div id="opening-screen" class="screen active">
+            <h1>🎒 放課後アドベンチャー</h1>
+            <p>学校から家まで無事に帰ろう!</p>
+            <div class="story">
+                <p>今日も学校が終わった。</p>
+                <p>でも、家までの道のりには</p>
+                <p>いろんな困難が待っている...</p>
+            </div>
+            <button id="start-button" class="btn">ゲームスタート!</button>
+            <div class="controls-info">
+                <h3>操作方法</h3>
+                <p>PC: 矢印キー (移動・ジャンプ)</p>
+                <p>スマホ: 画面タッチで操作</p>
+            </div>
+        </div>
+
+        <!-- ゲーム画面 -->
+        <div id="game-screen" class="screen">
+            <div id="hud">
+                <div class="hud-item">ステージ: <span id="stage-number">1</span></div>
+                <div class="hud-item">❤️ HP: <span id="hp">100</span></div>
+                <div class="hud-item">⭐ スコア: <span id="score">0</span></div>
+            </div>
+            <canvas id="game-canvas"></canvas>
+            
+            <!-- スマホ用コントロール -->
+            <div id="mobile-controls">
+                <button class="control-btn" id="btn-left">←</button>
+                <button class="control-btn" id="btn-jump">ジャンプ</button>
+                <button class="control-btn" id="btn-right">→</button>
+            </div>
+        </div>
+
+        <!-- ステージクリア画面 -->
+        <div id="stage-clear-screen" class="screen">
+            <h1>🎉 ステージクリア!</h1>
+            <p id="clear-message"></p>
+            <button id="next-stage-button" class="btn">次のステージへ</button>
+        </div>
+
+        <!-- ゲームオーバー画面 -->
+        <div id="gameover-screen" class="screen">
+            <h1>💔 ゲームオーバー</h1>
+            <p>もう一度チャレンジしよう!</p>
+            <p>スコア: <span id="final-score">0</span></p>
+            <button id="retry-button" class="btn">リトライ</button>
+        </div>
+
+        <!-- エンディング画面 -->
+        <div id="ending-screen" class="screen">
+            <h1>🏠 おめでとう!</h1>
+            <div class="story">
+                <p>全てのステージをクリアして</p>
+                <p>無事に家に帰りつきました!</p>
+                <p><br></p>
+                <p>「ただいま!」</p>
+                <p><br></p>
+                <p>今日も一日よくがんばったね!</p>
+            </div>
+            <p class="final-score-display">最終スコア: <span id="ending-score">0</span></p>
+            <button id="play-again-button" class="btn">もう一度遊ぶ</button>
+        </div>
+    </div>
+
+    <script>
+        // ゲームの状態管理
+        const GameState = {
+            OPENING: 'opening',
+            PLAYING: 'playing',
+            STAGE_CLEAR: 'stage_clear',
+            GAME_OVER: 'game_over',
+            ENDING: 'ending'
+        };
+
+        // ゲームオブジェクト
+        const game = {
+            state: GameState.OPENING,
+            canvas: null,
+            ctx: null,
+            currentStage: 1,
+            maxStage: 5,
+            score: 0,
+            keys: {},
+            mobile: {
+                left: false,
+                right: false,
+                jump: false
+            }
+        };
+
+        // プレイヤー
+        const player = {
+            x: 50,
+            y: 0,
+            width: 30,
+            height: 40,
+            velocityX: 0,
+            velocityY: 0,
+            speed: 5,
+            jumpPower: 15,
+            gravity: 0.8,
+            isJumping: false,
+            hp: 100,
+            maxHp: 100,
+            invincible: false,
+            invincibleTime: 0
+        };
+
+        // カメラ
+        const camera = {
+            x: 0,
+            y: 0
+        };
+
+        // ステージデータ
+        const stages = [
+            {
+                name: "校門前の道",
+                boss: { name: "野良犬ボス", hp: 50, speed: 2 },
+                enemies: 5,
+                traps: 3,
+                length: 2000
+            },
+            {
+                name: "商店街",
+                boss: { name: "自転車おじさん", hp: 70, speed: 3 },
+                enemies: 7,
+                traps: 4,
+                length: 2500
+            },
+            {
+                name: "公園の道",
+                boss: { name: "サッカーボール", hp: 80, speed: 3.5 },
+                enemies: 8,
+                traps: 5,
+                length: 3000
+            },
+            {
+                name: "住宅街",
+                boss: { name: "配達トラック", hp: 100, speed: 4 },
+                enemies: 10,
+                traps: 6,
+                length: 3500
+            },
+            {
+                name: "家の前",
+                boss: { name: "最後の試練", hp: 150, speed: 4.5 },
+                enemies: 12,
+                traps: 8,
+                length: 4000
+            }
+        ];
+
+        // 現在のステージオブジェクト
+        let currentStageData = {
+            platforms: [],
+            enemies: [],
+            traps: [],
+            boss: null,
+            goal: null
+        };
+
+        // 初期化
+        window.addEventListener('load', init);
+
+        function init() {
+            // 画面要素の取得
+            game.canvas = document.getElementById('game-canvas');
+            game.ctx = game.canvas.getContext('2d');
+
+            // キャンバスサイズの設定
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+
+            // イベントリスナーの設定
+            setupEventListeners();
+
+            // オープニング画面を表示
+            showScreen('opening-screen');
+        }
+
+        function resizeCanvas() {
+            const container = document.getElementById('game-container');
+            game.canvas.width = container.clientWidth;
+            game.canvas.height = container.clientHeight;
+        }
+
+        function setupEventListeners() {
+            // スタートボタン
+            document.getElementById('start-button').addEventListener('click', startGame);
+
+            // 次のステージボタン
+            document.getElementById('next-stage-button').addEventListener('click', nextStage);
+
+            // リトライボタン
+            document.getElementById('retry-button').addEventListener('click', retryGame);
+
+            // もう一度遊ぶボタン
+            document.getElementById('play-again-button').addEventListener('click', resetGame);
+
+            // キーボード操作
+            document.addEventListener('keydown', (e) => {
+                game.keys[e.key] = true;
+                if (e.key === 'ArrowUp' || e.key === ' ') {
+                    e.preventDefault();
+                }
+            });
+
+            document.addEventListener('keyup', (e) => {
+                game.keys[e.key] = false;
+            });
+
+            // スマホ用コントロール
+            const btnLeft = document.getElementById('btn-left');
+            const btnRight = document.getElementById('btn-right');
+            const btnJump = document.getElementById('btn-jump');
+
+            // タッチイベント
+            btnLeft.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                game.mobile.left = true;
+            });
+            btnLeft.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                game.mobile.left = false;
+            });
+
+            btnRight.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                game.mobile.right = true;
+            });
+            btnRight.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                game.mobile.right = false;
+            });
+
+            btnJump.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                game.mobile.jump = true;
+            });
+            btnJump.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                game.mobile.jump = false;
+            });
+
+            // マウスイベント（PC用）
+            btnLeft.addEventListener('mousedown', () => game.mobile.left = true);
+            btnLeft.addEventListener('mouseup', () => game.mobile.left = false);
+            btnRight.addEventListener('mousedown', () => game.mobile.right = true);
+            btnRight.addEventListener('mouseup', () => game.mobile.right = false);
+            btnJump.addEventListener('mousedown', () => game.mobile.jump = true);
+            btnJump.addEventListener('mouseup', () => game.mobile.jump = false);
+        }
+
+        function showScreen(screenId) {
+            const screens = document.querySelectorAll('.screen');
+            screens.forEach(screen => screen.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function startGame() {
+            game.currentStage = 1;
+            game.score = 0;
+            loadStage(1);
+            showScreen('game-screen');
+            game.state = GameState.PLAYING;
+            gameLoop();
+        }
+
+        function loadStage(stageNum) {
+            const stageInfo = stages[stageNum - 1];
+            
+            // プレイヤーの初期化
+            player.x = 50;
+            player.y = game.canvas.height - 200;
+            player.velocityX = 0;
+            player.velocityY = 0;
+            player.isJumping = false;
+            player.hp = player.maxHp;
+            player.invincible = false;
+
+            // カメラの初期化
+            camera.x = 0;
+
+            // ステージデータの生成
+            currentStageData.platforms = generatePlatforms(stageInfo.length);
+            currentStageData.enemies = generateEnemies(stageInfo.enemies, stageInfo.length);
+            currentStageData.traps = generateTraps(stageInfo.traps, stageInfo.length);
+            currentStageData.boss = generateBoss(stageInfo.boss, stageInfo.length);
+            currentStageData.goal = { x: stageInfo.length - 100, y: game.canvas.height - 150, width: 60, height: 100 };
+
+            // HUDの更新
+            updateHUD();
+        }
+
+        function generatePlatforms(stageLength) {
+            const platforms = [];
+            const groundHeight = 50;
+
+            // 地面
+            platforms.push({
+                x: 0,
+                y: game.canvas.height - groundHeight,
+                width: stageLength,
+                height: groundHeight,
+                color: '#8B4513'
+            });
+
+            // 空中の足場
+            const platformCount = Math.floor(stageLength / 300);
+            for (let i = 0; i < platformCount; i++) {
+                platforms.push({
+                    x: 200 + i * 300 + Math.random() * 100,
+                    y: game.canvas.height - 150 - Math.random() * 200,
+                    width: 100 + Math.random() * 100,
+                    height: 20,
+                    color: '#654321'
+                });
+            }
+
+            return platforms;
+        }
+
+        function generateEnemies(count, stageLength) {
+            const enemies = [];
+            for (let i = 0; i < count; i++) {
+                enemies.push({
+                    x: 300 + (stageLength - 500) / count * i,
+                    y: game.canvas.height - 100,
+                    width: 30,
+                    height: 30,
+                    velocityX: 2,
+                    direction: 1,
+                    patrolStart: 300 + (stageLength - 500) / count * i - 100,
+                    patrolEnd: 300 + (stageLength - 500) / count * i + 100,
+                    active: true
+                });
+            }
+            return enemies;
+        }
+
+        function generateTraps(count, stageLength) {
+            const traps = [];
+            for (let i = 0; i < count; i++) {
+                traps.push({
+                    x: 400 + (stageLength - 700) / count * i,
+                    y: game.canvas.height - 70,
+                    width: 40,
+                    height: 20,
+                    active: true
+                });
+            }
+            return traps;
+        }
+
+        function generateBoss(bossData, stageLength) {
+            return {
+                x: stageLength - 400,
+                y: game.canvas.height - 150,
+                width: 60,
+                height: 80,
+                hp: bossData.hp,
+                maxHp: bossData.hp,
+                speed: bossData.speed,
+                velocityX: bossData.speed,
+                direction: -1,
+                patrolStart: stageLength - 600,
+                patrolEnd: stageLength - 300,
+                active: true,
+                attackCooldown: 0,
+                name: bossData.name
+            };
+        }
+
+        function gameLoop() {
+            if (game.state !== GameState.PLAYING) return;
+
+            update();
+            render();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function update() {
+            // プレイヤーの操作
+            updatePlayerInput();
+
+            // プレイヤーの物理
+            updatePlayerPhysics();
+
+            // カメラの追従
+            updateCamera();
+
+            // 敵の更新
+            updateEnemies();
+
+            // ボスの更新
+            updateBoss();
+
+            // 衝突判定
+            checkCollisions();
+
+            // 無敵時間の更新
+            if (player.invincible) {
+                player.invincibleTime--;
+                if (player.invincibleTime <= 0) {
+                    player.invincible = false;
+                }
+            }
+
+            // ゴール判定
+            checkGoal();
+
+            // HPチェック
+            if (player.hp <= 0) {
+                gameOver();
+            }
+
+            // HUDの更新
+            updateHUD();
+        }
+
+        function updatePlayerInput() {
+            // 左右移動
+            if (game.keys['ArrowLeft'] || game.mobile.left) {
+                player.velocityX = -player.speed;
+            } else if (game.keys['ArrowRight'] || game.mobile.right) {
+                player.velocityX = player.speed;
+            } else {
+                player.velocityX = 0;
+            }
+
+            // ジャンプ
+            if ((game.keys['ArrowUp'] || game.keys[' '] || game.mobile.jump) && !player.isJumping) {
+                player.velocityY = -player.jumpPower;
+                player.isJumping = true;
+            }
+        }
+
+        function updatePlayerPhysics() {
+            // 重力の適用
+            player.velocityY += player.gravity;
+
+            // 位置の更新
+            player.x += player.velocityX;
+            player.y += player.velocityY;
+
+            // 地面との衝突
+            let onGround = false;
+            currentStageData.platforms.forEach(platform => {
+                if (player.x + player.width > platform.x &&
+                    player.x < platform.x + platform.width &&
+                    player.y + player.height > platform.y &&
+                    player.y + player.height < platform.y + 20 &&
+                    player.velocityY > 0) {
+                    player.y = platform.y - player.height;
+                    player.velocityY = 0;
+                    player.isJumping = false;
+                    onGround = true;
+                }
+            });
+
+            // 画面外に落ちた場合
+            if (player.y > game.canvas.height) {
+                damagePlayer(20);
+                player.y = game.canvas.height - 200;
+                player.x = camera.x + 50;
+            }
+
+            // 左端制限
+            if (player.x < camera.x) {
+                player.x = camera.x;
+            }
+        }
+
+        function updateCamera() {
+            // プレイヤーを中心に配置（少し左寄り）
+            camera.x = player.x - game.canvas.width / 3;
+
+            // カメラの範囲制限
+            if (camera.x < 0) camera.x = 0;
+            const maxCameraX = stages[game.currentStage - 1].length - game.canvas.width;
+            if (camera.x > maxCameraX) camera.x = maxCameraX;
+        }
+
+        function updateEnemies() {
+            currentStageData.enemies.forEach(enemy => {
+                if (!enemy.active) return;
+
+                // 敵の移動（パトロール）
+                enemy.x += enemy.velocityX * enemy.direction;
+
+                // パトロール範囲での反転
+                if (enemy.x <= enemy.patrolStart || enemy.x >= enemy.patrolEnd) {
+                    enemy.direction *= -1;
+                }
+            });
+        }
+
+        function updateBoss() {
+            const boss = currentStageData.boss;
+            if (!boss || !boss.active) return;
+
+            // ボスの移動
+            boss.x += boss.velocityX * boss.direction;
+
+            // パトロール範囲での反転
+            if (boss.x <= boss.patrolStart || boss.x >= boss.patrolEnd) {
+                boss.direction *= -1;
+            }
+
+            // 攻撃クールダウン
+            if (boss.attackCooldown > 0) {
+                boss.attackCooldown--;
+            }
+
+            // プレイヤーが近くにいる場合、攻撃
+            const distance = Math.abs(player.x - boss.x);
+            if (distance < 200 && boss.attackCooldown === 0) {
+                // ボスの攻撃（プレイヤーに向かって突進）
+                boss.direction = player.x > boss.x ? 1 : -1;
+                boss.velocityX = boss.speed * 2;
+                boss.attackCooldown = 60;
+            }
+        }
+
+        function checkCollisions() {
+            // 敵との衝突
+            currentStageData.enemies.forEach(enemy => {
+                if (!enemy.active) return;
+
+                if (checkRectCollision(player, enemy)) {
+                    if (player.velocityY > 0 && player.y < enemy.y) {
+                        // 敵を踏んだ
+                        enemy.active = false;
+                        player.velocityY = -10;
+                        game.score += 100;
+                    } else if (!player.invincible) {
+                        // ダメージを受ける
+                        damagePlayer(10);
+                    }
+                }
+            });
+
+            // トラップとの衝突
+            currentStageData.traps.forEach(trap => {
+                if (!trap.active) return;
+
+                if (checkRectCollision(player, trap) && !player.invincible) {
+                    damagePlayer(15);
+                }
+            });
+
+            // ボスとの衝突
+            const boss = currentStageData.boss;
+            if (boss && boss.active) {
+                if (checkRectCollision(player, boss)) {
+                    if (player.velocityY > 0 && player.y < boss.y) {
+                        // ボスを踏んだ
+                        boss.hp -= 20;
+                        player.velocityY = -12;
+                        game.score += 50;
+
+                        if (boss.hp <= 0) {
+                            boss.active = false;
+                            game.score += 1000;
+                        }
+                    } else if (!player.invincible) {
+                        // ダメージを受ける
+                        damagePlayer(20);
+                    }
+                }
+            }
+        }
+
+        function checkRectCollision(rect1, rect2) {
+            return rect1.x < rect2.x + rect2.width &&
+                   rect1.x + rect1.width > rect2.x &&
+                   rect1.y < rect2.y + rect2.height &&
+                   rect1.y + rect1.height > rect2.y;
+        }
+
+        function damagePlayer(damage) {
+            player.hp -= damage;
+            player.invincible = true;
+            player.invincibleTime = 60; // 1秒間無敵
+
+            if (player.hp < 0) player.hp = 0;
+        }
+
+        function checkGoal() {
+            const goal = currentStageData.goal;
+            const boss = currentStageData.boss;
+
+            // ボスを倒していない場合はゴールできない
+            if (boss && boss.active) return;
+
+            if (checkRectCollision(player, goal)) {
+                stageClear();
+            }
+        }
+
+        function stageClear() {
+            game.state = GameState.STAGE_CLEAR;
+            
+            const stageInfo = stages[game.currentStage - 1];
+            document.getElementById('clear-message').textContent = 
+                `ステージ${game.currentStage}「${stageInfo.name}」クリア!`;
+
+            if (game.currentStage >= game.maxStage) {
+                // 全ステージクリア
+                setTimeout(() => {
+                    showEnding();
+                }, 1000);} else {
+                showScreen('stage-clear-screen');
+            }
+        }
+
+        function nextStage() {
+            game.currentStage++;
+            loadStage(game.currentStage);
+            showScreen('game-screen');
+            game.state = GameState.PLAYING;
+            gameLoop();
+        }
+
+        function gameOver() {
+            game.state = GameState.GAME_OVER;
+            document.getElementById('final-score').textContent = game.score;
+            showScreen('gameover-screen');
+        }
+
+        function retryGame() {
+            loadStage(game.currentStage);
+            showScreen('game-screen');
+            game.state = GameState.PLAYING;
+            gameLoop();
+        }
+
+        function resetGame() {
+            game.currentStage = 1;
+            game.score = 0;
+            showScreen('opening-screen');
+            game.state = GameState.OPENING;
+        }
+
+        function showEnding() {
+            game.state = GameState.ENDING;
+            document.getElementById('ending-score').textContent = game.score;
+            showScreen('ending-screen');
+        }
+
+        function updateHUD() {
+            document.getElementById('stage-number').textContent = game.currentStage;
+            document.getElementById('hp').textContent = player.hp;
+            document.getElementById('score').textContent = game.score;
+        }
+
+        function render() {
+            const ctx = game.ctx;
+
+            // 背景のクリア
+            ctx.fillStyle = '#87CEEB';
+            ctx.fillRect(0, 0, game.canvas.width, game.canvas.height);
+
+            // 雲の描画
+            drawClouds(ctx);
+
+            // 保存
+            ctx.save();
+            ctx.translate(-camera.x, 0);
+
+            // プラットフォームの描画
+            currentStageData.platforms.forEach(platform => {
+                ctx.fillStyle = platform.color;
+                ctx.fillRect(platform.x, platform.y, platform.width, platform.height);
+
+                // 草のディテール
+                if (platform.y < game.canvas.height - 40) {
+                    ctx.fillStyle = '#228B22';
+                    for (let i = 0; i < platform.width; i += 10) {
+                        ctx.fillRect(platform.x + i, platform.y - 5, 8, 5);
+                    }
+                }
+            });
+
+            // トラップの描画
+            currentStageData.traps.forEach(trap => {
+                if (!trap.active) return;
+
+                ctx.fillStyle = '#FF0000';
+                ctx.beginPath();
+                ctx.moveTo(trap.x, trap.y + trap.height);
+                ctx.lineTo(trap.x + trap.width / 2, trap.y);
+                ctx.lineTo(trap.x + trap.width, trap.y + trap.height);
+                ctx.closePath();
+                ctx.fill();
+
+                // トゲのディテール
+                ctx.fillStyle = '#8B0000';
+                for (let i = 0; i < 3; i++) {
+                    ctx.beginPath();
+                    ctx.moveTo(trap.x + (trap.width / 4) * (i + 0.5), trap.y + trap.height);
+                    ctx.lineTo(trap.x + (trap.width / 4) * (i + 0.5), trap.y + 5);
+                    ctx.lineTo(trap.x + (trap.width / 4) * (i + 1), trap.y + trap.height);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            });
+
+            // 敵の描画
+            currentStageData.enemies.forEach(enemy => {
+                if (!enemy.active) return;
+
+                // 敵の本体（丸い生き物）
+                ctx.fillStyle = '#8B008B';
+                ctx.beginPath();
+                ctx.arc(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, enemy.width / 2, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 目
+                ctx.fillStyle = '#FFFFFF';
+                ctx.beginPath();
+                ctx.arc(enemy.x + 10, enemy.y + 10, 5, 0, Math.PI * 2);
+                ctx.arc(enemy.x + 20, enemy.y + 10, 5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#000000';
+                ctx.beginPath();
+                ctx.arc(enemy.x + 10 + enemy.direction * 2, enemy.y + 10, 3, 0, Math.PI * 2);
+                ctx.arc(enemy.x + 20 + enemy.direction * 2, enemy.y + 10, 3, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 口
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(enemy.x + 15, enemy.y + 20, 5, 0, Math.PI);
+                ctx.stroke();
+            });
+
+            // ボスの描画
+            const boss = currentStageData.boss;
+            if (boss && boss.active) {
+                // ボスの本体
+                ctx.fillStyle = '#FF4500';
+                ctx.fillRect(boss.x, boss.y, boss.width, boss.height);
+
+                // ボスの顔
+                ctx.fillStyle = '#FF6347';
+                ctx.fillRect(boss.x + 5, boss.y + 5, boss.width - 10, boss.height - 10);
+
+                // 目
+                ctx.fillStyle = '#FFFF00';
+                ctx.beginPath();
+                ctx.arc(boss.x + 15, boss.y + 20, 8, 0, Math.PI * 2);
+                ctx.arc(boss.x + 45, boss.y + 20, 8, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#000000';
+                ctx.beginPath();
+                ctx.arc(boss.x + 15 + boss.direction * 3, boss.y + 20, 4, 0, Math.PI * 2);
+                ctx.arc(boss.x + 45 + boss.direction * 3, boss.y + 20, 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 口（怖い顔）
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(boss.x + 15, boss.y + 50);
+                ctx.lineTo(boss.x + 30, boss.y + 40);
+                ctx.lineTo(boss.x + 45, boss.y + 50);
+                ctx.stroke();
+
+                // HPバー
+                const hpBarWidth = boss.width;
+                const hpBarHeight = 5;
+                const hpBarX = boss.x;
+                const hpBarY = boss.y - 15;
+
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(hpBarX, hpBarY, hpBarWidth, hpBarHeight);
+
+                ctx.fillStyle = '#00FF00';
+                const currentHpWidth = (boss.hp / boss.maxHp) * hpBarWidth;
+                ctx.fillRect(hpBarX, hpBarY, currentHpWidth, hpBarHeight);
+
+                // ボス名
+                ctx.fillStyle = '#FFFFFF';
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 3;
+                ctx.font = 'bold 16px Arial';
+                ctx.strokeText(boss.name, hpBarX, hpBarY - 5);
+                ctx.fillText(boss.name, hpBarX, hpBarY - 5);
+            }
+
+            // ゴールの描画
+            const goal = currentStageData.goal;
+            if (goal && (!boss || !boss.active)) {
+                // 家のドア
+                ctx.fillStyle = '#8B4513';
+                ctx.fillRect(goal.x, goal.y, goal.width, goal.height);
+
+                // ドアノブ
+                ctx.fillStyle = '#FFD700';
+                ctx.beginPath();
+                ctx.arc(goal.x + goal.width - 15, goal.y + goal.height / 2, 5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // ドアの枠
+                ctx.strokeStyle = '#654321';
+                ctx.lineWidth = 5;
+                ctx.strokeRect(goal.x, goal.y, goal.width, goal.height);
+
+                // 「ゴール」の文字
+                ctx.fillStyle = '#FFFFFF';
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 3;
+                ctx.font = 'bold 20px Arial';
+                ctx.strokeText('ゴール!', goal.x + 5, goal.y - 10);
+                ctx.fillText('ゴール!', goal.x + 5, goal.y - 10);
+            }
+
+            // プレイヤーの描画
+            drawPlayer(ctx);
+
+            // 復元
+            ctx.restore();
+
+            // ステージ名の表示（左上）
+            ctx.fillStyle = '#FFFFFF';
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 3;
+            ctx.font = 'bold 18px Arial';
+            const stageName = stages[game.currentStage - 1].name;
+            ctx.strokeText(stageName, 10, 70);
+            ctx.fillText(stageName, 10, 70);
+        }
+
+        function drawPlayer(ctx) {
+            // 無敵時の点滅
+            if (player.invincible && Math.floor(player.invincibleTime / 5) % 2 === 0) {
+                ctx.globalAlpha = 0.5;
+            }
+
+            // プレイヤーの体（小学生のランドセル）
+            ctx.fillStyle = '#FF1493';
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+
+            // 頭
+            ctx.fillStyle = '#FFE4B5';
+            ctx.beginPath();
+            ctx.arc(player.x + player.width / 2, player.y - 5, 12, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 目
+            ctx.fillStyle = '#000000';
+            ctx.beginPath();
+            ctx.arc(player.x + player.width / 2 - 4, player.y - 5, 2, 0, Math.PI * 2);
+            ctx.arc(player.x + player.width / 2 + 4, player.y - 5, 2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 口（笑顔）
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(player.x + player.width / 2, player.y - 3, 4, 0, Math.PI);
+            ctx.stroke();
+
+            // 腕
+            ctx.fillStyle = '#FFE4B5';
+            ctx.fillRect(player.x - 5, player.y + 10, 5, 15);
+            ctx.fillRect(player.x + player.width, player.y + 10, 5, 15);
+
+            // 足
+            ctx.fillStyle = '#4169E1';
+            ctx.fillRect(player.x + 5, player.y + player.height, 8, 10);
+            ctx.fillRect(player.x + player.width - 13, player.y + player.height, 8, 10);
+
+            // ランドセルのディテール
+            ctx.strokeStyle = '#C71585';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(player.x + 2, player.y + 2, player.width - 4, player.height - 4);
+
+            ctx.globalAlpha = 1.0;
+        }
+
+        function drawClouds(ctx) {
+            // 簡単な雲の描画
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+            
+            const cloudPositions = [
+                { x: 100 - (camera.x * 0.3) % game.canvas.width, y: 50 },
+                { x: 300 - (camera.x * 0.3) % game.canvas.width, y: 100 },
+                { x: 500 - (camera.x * 0.3) % game.canvas.width, y: 70 },
+                { x: 700 - (camera.x * 0.3) % game.canvas.width, y: 120 }
+            ];
+
+            cloudPositions.forEach(cloud => {
+                ctx.beginPath();
+                ctx.arc(cloud.x, cloud.y, 20, 0, Math.PI * 2);
+                ctx.arc(cloud.x + 20, cloud.y, 25, 0, Math.PI * 2);
+                ctx.arc(cloud.x + 40, cloud.y, 20, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+    </script>
+</body>
+</html>
